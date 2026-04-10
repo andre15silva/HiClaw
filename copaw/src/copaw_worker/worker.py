@@ -312,6 +312,11 @@ class Worker:
 
             if new_token:
                 openclaw_cfg["channels"]["matrix"]["accessToken"] = new_token
+                if new_device:
+                    # Persist device_id so the channel binds the correct Olm
+                    # identity key on the next start (prevents key-distribution
+                    # rejections in E2EE rooms after a restart).
+                    openclaw_cfg["channels"]["matrix"]["deviceId"] = new_device
                 # Write updated config back to disk so bridge reads the new token
                 config_path = self.sync.local_dir / "openclaw.json"
                 with open(config_path, "w") as f:
@@ -326,10 +331,18 @@ class Worker:
                     "using existing access token[/yellow]"
                 )
         except Exception as exc:
-            console.print(
-                f"[yellow]Matrix re-login failed: {exc} — "
-                f"using existing access token (E2EE may not work)[/yellow]"
-            )
+            matrix_cfg = openclaw_cfg.get("channels", {}).get("matrix", {})
+            if matrix_cfg.get("encryption"):
+                console.print(
+                    f"[red]Matrix re-login failed: {exc} — "
+                    f"E2EE is enabled but a fresh device_id could not be obtained. "
+                    f"Other clients may reject key distribution.[/red]"
+                )
+            else:
+                console.print(
+                    f"[yellow]Matrix re-login failed: {exc} — "
+                    f"using existing access token[/yellow]"
+                )
 
         return openclaw_cfg
 
