@@ -272,6 +272,14 @@ class MatrixChannel(BaseChannel):
         # (appropriate for bot use cases where interactive verification is
         # impractical).
         if self._cfg.encryption:
+            try:
+                import olm  # noqa: F401
+            except ImportError as exc:
+                raise RuntimeError(
+                    "MatrixChannel: encryption=True requires python-olm (libolm bindings). "
+                    "Install it with: pip install python-olm\n"
+                    "On Debian/Ubuntu you also need: apt-get install libolm-dev"
+                ) from exc
             store_path = self._e2ee_store_path()
             store_path.mkdir(parents=True, exist_ok=True)
             client_config = AsyncClientConfig(
